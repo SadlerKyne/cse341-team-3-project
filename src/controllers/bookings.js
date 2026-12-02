@@ -12,6 +12,10 @@ import {
 const TICKET_CLASSES = ["standard", "premium", "first"];
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
+// Admins can access any booking. Other users only bookings where they are a passenger.
+export const canAccessBooking = (user, booking) =>
+  user.role === "admin" || booking.passengers.some((passenger) => passenger.email === user.email);
+
 // Turns "YYYY-MM-DD" into a Date at midnight UTC, or null if it is not a real date.
 const parseDate = (value) => {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
