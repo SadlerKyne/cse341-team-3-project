@@ -12,6 +12,10 @@ import {
 const TICKET_CLASSES = ["standard", "premium", "first"];
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
+// Admins can access any booking. Other users only bookings where they are a passenger.
+export const canAccessBooking = (user, booking) =>
+  user.role === "admin" || booking.passengers.some((passenger) => passenger.email === user.email);
+
 // Turns "YYYY-MM-DD" into a Date at midnight UTC, or null if it is not a real date.
 const parseDate = (value) => {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -90,6 +94,23 @@ export async function getMyBookings(req, res) {
     return res.status(500).json({
       error: "Failed to fetch bookings",
     });
+  }
+}
+
+// GET /api/bookings/:id
+export async function getBooking(req, res) {
+  try {
+    const booking = await getBookingById(req.params.id);
+    if (!booking) {
+      return res.status(404).json({ error: "Booking not found" });
+    }
+    if (!canAccessBooking(req.user, booking)) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+    return res.status(200).json(booking);
+  } catch (error) {
+    console.error("Error fetching booking:", error);
+    return res.status(500).json({ error: "Failed to fetch booking" });
   }
 }
 
