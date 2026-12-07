@@ -4,13 +4,19 @@ import { generateConfirmationCode } from "../includes/helpers.js";
 import { parsePaging } from "../includes/pagination.js";
 import {
   createBooking,
+  deleteBooking,
   getBookingById,
   getBookingsByEmail,
   getBookingsPage,
+  updateBooking,
 } from "../models/bookings.js";
 
 const TICKET_CLASSES = ["standard", "premium", "first"];
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+// Admins can access any booking. Other users only bookings where they are a passenger.
+export const canAccessBooking = (user, booking) =>
+  user.role === "admin" || booking.passengers.some((passenger) => passenger.email === user.email);
 
 // Turns "YYYY-MM-DD" into a Date at midnight UTC, or null if it is not a real date.
 const parseDate = (value) => {
@@ -90,6 +96,23 @@ export async function getMyBookings(req, res) {
     return res.status(500).json({
       error: "Failed to fetch bookings",
     });
+  }
+}
+
+// GET /api/bookings/:id
+export async function getBooking(req, res) {
+  try {
+    const booking = await getBookingById(req.params.id);
+    if (!booking) {
+      return res.status(404).json({ error: "Booking not found" });
+    }
+    if (!canAccessBooking(req.user, booking)) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+    return res.status(200).json(booking);
+  } catch (error) {
+    console.error("Error fetching booking:", error);
+    return res.status(500).json({ error: "Failed to fetch booking" });
   }
 }
 
@@ -185,4 +208,45 @@ export function bookingsAdminPage(req, res) {
   return res.render("bookings", {
     title: "Bookings Admin",
   });
+}
+
+// PUT /api/bookings/:id (only ticketClass and selectedDay can change)
+export async function updateBookingApi(req, res) {
+  const { ticketClass, selectedDay } = req.body;
+  if (ticketClass !== undefined && !TICKET_CLASSES.includes(ticketClass)) {
+    return res.status(400).json({ error: "ticketClass must be standard, premium, or first" });
+  }
+
+  try {
+    const existing = await getBookingById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ error: "Booking not found" });
+    }
+    if (!canAccessBooking(req.user, existing)) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+    const updated = await updateBooking(req.params.id, { ticketClass, selectedDay });
+    return res.status(200).json(updated);
+  } catch (error) {
+    console.error("Error updating booking:", error);
+    return res.status(500).json({ error: "Failed to update booking" });
+  }
+}
+
+// DELETE /api/bookings/:id
+export async function deleteBookingApi(req, res) {
+  try {
+    const existing = await getBookingById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ error: "Booking not found" });
+    }
+    if (!canAccessBooking(req.user, existing)) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+    await deleteBooking(req.params.id);
+    return res.status(204).end();
+  } catch (error) {
+    console.error("Error deleting booking:", error);
+    return res.status(500).json({ error: "Failed to delete booking" });
+  }
 }

@@ -5,8 +5,9 @@ import { Router } from 'express';
 import usersRouter from './users.js';
 import { homePage, aboutPage, loginPage, registerPage, testErrorPage } from './index.js';
 import { login, logout, register } from '../controllers/auth.js';
-import { getAllBookings, getMyBookings, bookingsAdminPage } from '../controllers/bookings.js';
+import { getAllBookings, getBooking, getMyBookings, bookingsAdminPage } from '../controllers/bookings.js';
 import { adminDashboardPage, userDashboardPage } from '../controllers/dashboard.js';
+import { deleteBookingApi, updateBookingApi } from '../controllers/bookings.js';
 import { requireApiLogin, requireApiRole, requirePageLogin, requirePageRole } from '../middleware/auth.js';
 
 const router = Router();
@@ -125,6 +126,44 @@ router.get('/api/bookings', requireApiRole('admin'), getAllBookings);
 
 /**
  * @swagger
+ * /api/bookings/{id}:
+ *   put:
+ *     summary: Change a booking's ticketClass or selectedDay. Admins can change any booking; other users only their own
+ *     tags: [Bookings]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           example: { ticketClass: first, selectedDay: friday }
+ *     responses:
+ *       200: { description: The updated booking }
+ *       400: { description: Invalid ticketClass }
+ *       401: { description: Authentication required }
+ *       403: { description: Forbidden }
+ *       404: { description: Booking not found }
+ *   delete:
+ *     summary: Delete a booking. Admins can delete any booking; other users only their own
+ *     tags: [Bookings]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       204: { description: Deleted }
+ *       401: { description: Authentication required }
+ *       403: { description: Forbidden }
+ *       404: { description: Booking not found }
+ */
+router.put('/api/bookings/:id', requireApiLogin, updateBookingApi);
+router.delete('/api/bookings/:id', requireApiLogin, deleteBookingApi);
+
+/**
+ * @swagger
  * /api/bookings/mine:
  *   get:
  *     summary: Get bookings where the signed-in user's email matches a passenger
@@ -138,6 +177,29 @@ router.get('/api/bookings', requireApiRole('admin'), getAllBookings);
  *         description: Failed to fetch bookings
  */
 router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
+
+/**
+ * @swagger
+ * /api/bookings/{id}:
+ *   get:
+ *     summary: Get one booking. Admins can get any booking; other users only bookings where they are a passenger
+ *     tags: [Bookings]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: The booking
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Forbidden
+ *       404:
+ *         description: Booking not found
+ */
+router.get('/api/bookings/:id', requireApiLogin, getBooking);
 
 // Bookings admin page
 router.get('/bookings-admin', requirePageRole('admin'), bookingsAdminPage);
