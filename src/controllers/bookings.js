@@ -97,6 +97,23 @@ export async function getMyBookings(req, res) {
   }
 }
 
+// GET /api/bookings/:id
+export async function getBooking(req, res) {
+  try {
+    const booking = await getBookingById(req.params.id);
+    if (!booking) {
+      return res.status(404).json({ error: "Booking not found" });
+    }
+    if (!canAccessBooking(req.user, booking)) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+    return res.status(200).json(booking);
+  } catch (error) {
+    console.error("Error fetching booking:", error);
+    return res.status(500).json({ error: "Failed to fetch booking" });
+  }
+}
+
 // GET /trips/booking/:scheduleId
 export async function bookingPage(req, res, next) {
   try {

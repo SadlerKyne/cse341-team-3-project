@@ -5,7 +5,7 @@ import { Router } from 'express';
 import usersRouter from './users.js';
 import { homePage, aboutPage, loginPage, registerPage, testErrorPage } from './index.js';
 import { login, logout, register } from '../controllers/auth.js';
-import { getAllBookings, getMyBookings, bookingsAdminPage } from '../controllers/bookings.js';
+import { getAllBookings, getBooking, getMyBookings, bookingsAdminPage } from '../controllers/bookings.js';
 import { adminDashboardPage, userDashboardPage } from '../controllers/dashboard.js';
 import { requireApiLogin, requireApiRole, requirePageLogin, requirePageRole } from '../middleware/auth.js';
 
@@ -138,6 +138,29 @@ router.get('/api/bookings', requireApiRole('admin'), getAllBookings);
  *         description: Failed to fetch bookings
  */
 router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
+
+/**
+ * @swagger
+ * /api/bookings/{id}:
+ *   get:
+ *     summary: Get one booking. Admins can get any booking; other users only bookings where they are a passenger
+ *     tags: [Bookings]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: The booking
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Forbidden
+ *       404:
+ *         description: Booking not found
+ */
+router.get('/api/bookings/:id', requireApiLogin, getBooking);
 
 // Bookings admin page
 router.get('/bookings-admin', requirePageRole('admin'), bookingsAdminPage);
