@@ -31,11 +31,39 @@ describe('GET /api/trips', () => {
     });
 
     const second = await request(app).get('/api/trips?page=2');
+    expect(second.status).toBe(200);
+    expect(second.body).toMatchObject({ page: 2, limit: 10, total: 12, totalPages: 2 });
     expect(second.body.data.map((trip) => trip.id)).toEqual(['trip-11', 'trip-12']);
   });
 
   test('filters trips by region and season before paging', async () => {
     await insertTrips();
+
+    const regionResponse = await request(app).get('/api/trips?region=central');
+    expect(regionResponse.status).toBe(200);
+    expect(regionResponse.body.data.map((trip) => trip.id)).toEqual([
+      'trip-01', 'trip-02', 'trip-03', 'trip-04', 'trip-05', 'trip-06'
+    ]);
+    expect(regionResponse.body).toMatchObject({
+      page: 1,
+      limit: 10,
+      total: 6,
+      totalPages: 1,
+      filters: { region: 'central', season: null }
+    });
+
+    const seasonResponse = await request(app).get('/api/trips?season=summer');
+    expect(seasonResponse.status).toBe(200);
+    expect(seasonResponse.body.data.map((trip) => trip.id)).toEqual([
+      'trip-01', 'trip-03', 'trip-05', 'trip-07', 'trip-09', 'trip-11'
+    ]);
+    expect(seasonResponse.body).toMatchObject({
+      page: 1,
+      limit: 10,
+      total: 6,
+      totalPages: 1,
+      filters: { region: null, season: 'summer' }
+    });
 
     const response = await request(app).get('/api/trips?region=central&season=summer');
 
@@ -44,6 +72,8 @@ describe('GET /api/trips', () => {
       'trip-01', 'trip-03', 'trip-05'
     ]);
     expect(response.body).toMatchObject({
+      page: 1,
+      limit: 10,
       total: 3,
       totalPages: 1,
       filters: { region: 'central', season: 'summer' }
@@ -54,17 +84,39 @@ describe('GET /api/trips', () => {
     await insertTrips();
 
     const nameMatch = await request(app).get('/api/trips?q=TRIP%2001');
+    expect(nameMatch.status).toBe(200);
     expect(nameMatch.body.data.map((trip) => trip.id)).toEqual(['trip-01']);
+    expect(nameMatch.body).toMatchObject({ page: 1, limit: 10, total: 1, totalPages: 1 });
 
     const descriptionMatch = await request(app).get('/api/trips?q=ALPINE');
+    expect(descriptionMatch.status).toBe(200);
     expect(descriptionMatch.body.data.map((trip) => trip.id)).toEqual(['trip-01']);
 
     const filteredMatch = await request(app).get('/api/trips?region=central&season=summer&q=alpine');
+    expect(filteredMatch.status).toBe(200);
     expect(filteredMatch.body.data.map((trip) => trip.id)).toEqual(['trip-01']);
     expect(filteredMatch.body).toMatchObject({
+      page: 1,
+      limit: 10,
       total: 1,
       totalPages: 1,
       filters: { region: 'central', season: 'summer', q: 'alpine' }
+    });
+  });
+
+  test('returns an empty result and zero pagination metadata when no keyword matches', async () => {
+    await insertTrips();
+
+    const response = await request(app).get('/api/trips?q=no-matching-trip');
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual([]);
+    expect(response.body).toMatchObject({
+      page: 1,
+      limit: 10,
+      total: 0,
+      totalPages: 0,
+      filters: { q: 'no-matching-trip' }
     });
   });
 

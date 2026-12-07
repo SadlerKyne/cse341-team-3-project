@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { getDb } from '../db/connect.js';
 import { getSchedulesForTrip, getSchedulesForTripAndMonth } from '../controllers/schedules.js';
 import { parsePaging } from '../includes/pagination.js';
+import { createTripApi, deleteTripApi, updateTripApi } from '../controllers/trips.js';
+import { requireApiRole } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -115,6 +117,27 @@ router.get('/trips', async (req, res, next) => {
 
 /**
  * @swagger
+ * /api/trips:
+ *   post:
+ *     summary: Create a trip (administrators only)
+ *     tags: [Trips]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/Trip'
+ *     responses:
+ *       201: { description: The created trip }
+ *       400: { description: Invalid trip data }
+ *       401: { description: Authentication required }
+ *       403: { description: Forbidden }
+ *       409: { description: A trip with that ID already exists }
+ */
+router.post('/trips', requireApiRole('admin'), createTripApi);
+
+/**
+ * @swagger
  * /api/trips/{id}:
  *   get:
  *     summary: Get a trip by ID
@@ -150,6 +173,47 @@ router.get('/trips/:id', async (req, res, next) => {
         return next(error);
     }
 });
+
+/**
+ * @swagger
+ * /api/trips/{id}:
+ *   put:
+ *     summary: Update a trip (administrators only)
+ *     tags: [Trips]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             description: One or more mutable trip fields; the trip ID cannot be changed.
+ *     responses:
+ *       200: { description: The updated trip }
+ *       400: { description: Invalid trip data }
+ *       401: { description: Authentication required }
+ *       403: { description: Forbidden }
+ *       404: { description: Trip not found }
+ *   delete:
+ *     summary: Delete a trip (administrators only)
+ *     tags: [Trips]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       204: { description: Trip deleted }
+ *       401: { description: Authentication required }
+ *       403: { description: Forbidden }
+ *       404: { description: Trip not found }
+ */
+router.put('/trips/:id', requireApiRole('admin'), updateTripApi);
+router.delete('/trips/:id', requireApiRole('admin'), deleteTripApi);
 
 /**
  * @swagger
