@@ -21,3 +21,11 @@ export async function getBookingsByEmail(email) {
 export async function getBookingById(id) {
   return booking.findOne({ id }).lean();
 }
+
+export async function updateBooking(id, changes) {
+  return booking.findOneAndUpdate({ id }, changes, { new: true, runValidators: true }).lean();
+}
+
+export async function deleteBooking(id) {
+  return booking.deleteOne({ id });
+}

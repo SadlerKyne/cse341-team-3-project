@@ -7,6 +7,7 @@ import { homePage, aboutPage, loginPage, registerPage, testErrorPage } from './i
 import { login, logout, register } from '../controllers/auth.js';
 import { getAllBookings, getBooking, getMyBookings, bookingsAdminPage } from '../controllers/bookings.js';
 import { adminDashboardPage, userDashboardPage } from '../controllers/dashboard.js';
+import { deleteBookingApi, updateBookingApi } from '../controllers/bookings.js';
 import { requireApiLogin, requireApiRole, requirePageLogin, requirePageRole } from '../middleware/auth.js';
 
 const router = Router();
@@ -122,6 +123,44 @@ router.use('/api', apiRouter);
  *         description: Forbidden
  */
 router.get('/api/bookings', requireApiRole('admin'), getAllBookings);
+
+/**
+ * @swagger
+ * /api/bookings/{id}:
+ *   put:
+ *     summary: Change a booking's ticketClass or selectedDay. Admins can change any booking; other users only their own
+ *     tags: [Bookings]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           example: { ticketClass: first, selectedDay: friday }
+ *     responses:
+ *       200: { description: The updated booking }
+ *       400: { description: Invalid ticketClass }
+ *       401: { description: Authentication required }
+ *       403: { description: Forbidden }
+ *       404: { description: Booking not found }
+ *   delete:
+ *     summary: Delete a booking. Admins can delete any booking; other users only their own
+ *     tags: [Bookings]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       204: { description: Deleted }
+ *       401: { description: Authentication required }
+ *       403: { description: Forbidden }
+ *       404: { description: Booking not found }
+ */
+router.put('/api/bookings/:id', requireApiLogin, updateBookingApi);
+router.delete('/api/bookings/:id', requireApiLogin, deleteBookingApi);
 
 /**
  * @swagger
